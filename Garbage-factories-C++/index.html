@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 视频二次创作系统</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-video"></i>
+                    <h1>AI 视频二次创作</h1>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" id="systemInfoBtn">
+                        <i class="fas fa-info-circle"></i>
+                        系统信息
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-upload"></i> 上传视频</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-content">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                <h3>拖拽文件到此处或点击上传</h3>
+                                <p>支持 MP4, AVI, MOV, MKV 等格式</p>
+                                <input type="file" id="fileInput" accept="video/*" hidden>
+                                <button class="btn btn-primary" id="uploadBtn">
+                                    <i class="fas fa-plus"></i>
+                                    选择文件
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="file-info" id="fileInfo" style="display: none;">
+                            <div class="file-preview">
+                                <video id="videoPreview" controls></video>
+                            </div>
+                            <div class="file-details">
+                                <h4 id="fileName"></h4>
+                                <div class="file-stats">
+                                    <span><i class="fas fa-hdd"></i> <span id="fileSize"></span></span>
+                                    <span><i class="fas fa-clock"></i> <span id="duration"></span></span>
+                                    <span><i class="fas fa-expand"></i> <span id="resolution"></span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Processing Options -->
+            <section class="processing-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-cogs"></i> 处理选项</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="processingType">处理方式</label>
+                                <select id="processingType" class="form-control">
+                                    <option value="style_transfer">风格转换</option>
+                                    <option value="sketch">素描效果</option>
+                                    <option value="anime">动漫风格</option>
+                                    <option value="realistic">写实增强</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="aiModel">AI 模型</label>
+                                <select id="aiModel" class="form-control">
+                                    <option value="stable_diffusion">Stable Diffusion</option>
+                                    <option value="anime2sketch">Anime2Sketch</option>
+                                    <option value="comfyui">ComfyUI</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="frameRate">帧率 (FPS)</label>
+                                <input type="number" id="frameRate" class="form-control" 
+                                       value="30" min="1" max="60">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="quality">输出质量</label>
+                                <input type="range" id="quality" class="form-control" 
+                                       min="1" max="100" value="95">
+                                <span id="qualityValue">95%</span>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="workers">工作线程数</label>
+                                <input type="number" id="workers" class="form-control" 
+                                       value="4" min="1" max="16">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="enableAudio" checked>
+                                    <span class="checkmark"></span>
+                                    保留音频
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button class="btn btn-primary" id="startProcessing" disabled>
+                                <i class="fas fa-play"></i>
+                                开始处理
+                            </button>
+                            <button class="btn btn-secondary" id="previewBtn">
+                                <i class="fas fa-eye"></i>
+                                预览效果
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section class="progress-section" id="progressSection" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-tasks"></i> 处理进度</h2>
+                        <div class="progress-stats">
+                            <span id="activeTasks">活跃任务: 0</span>
+                            <span id="queueSize">队列大小: 0</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="current-task">
+                            <div class="task-info">
+                                <h3 id="currentTaskId">任务 ID: -</h3>
+                                <p id="currentStage">准备中...</p>
+                            </div>
+                            <div class="task-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <span class="progress-text" id="progressText">0%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="task-details">
+                            <div class="detail-item">
+                                <span class="label">已处理帧数:</span>
+                                <span class="value" id="processedFrames">0</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="label">总帧数:</span>
+                                <span class="value" id="totalFrames">0</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="label">预计剩余时间:</span>
+                                <span class="value" id="estimatedTime">计算中...</span>
+                            </div>
+                        </div>
+                        
+                        <div class="task-actions">
+                            <button class="btn btn-warning" id="pauseBtn">
+                                <i class="fas fa-pause"></i>
+                                暂停
+                            </button>
+                            <button class="btn btn-danger" id="cancelBtn">
+                                <i class="fas fa-stop"></i>
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task Queue -->
+            <section class="queue-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-list"></i> 任务队列</h2>
+                        <button class="btn btn-sm btn-secondary" id="refreshQueue">
+                            <i class="fas fa-sync-alt"></i>
+                            刷新
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="task-list" id="taskList">
+                            <div class="empty-state">
+                                <i class="fas fa-inbox"></i>
+                                <p>暂无任务</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Monitor -->
+            <section class="monitor-section">
+                <div class="card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-chart-line"></i> 系统监控</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="monitor-grid">
+                            <div class="monitor-item">
+                                <div class="monitor-icon">
+                                    <i class="fas fa-microchip"></i>
+                                </div>
+                                <div class="monitor-info">
+                                    <h3>CPU 使用率</h3>
+                                    <div class="monitor-value">
+                                        <span id="cpuUsage">0%</span>
+                                        <div class="monitor-bar">
+                                            <div class="monitor-fill" id="cpuFill"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon">
+                                    <i class="fas fa-memory"></i>
+                                </div>
+                                <div class="monitor-info">
+                                    <h3>内存使用</h3>
+                                    <div class="monitor-value">
+                                        <span id="memoryUsage">0 MB</span>
+                                        <div class="monitor-bar">
+                                            <div class="monitor-fill" id="memoryFill"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                </div>
+                                <div class="monitor-info">
+                                    <h3>处理速度</h3>
+                                    <div class="monitor-value">
+                                        <span id="processingSpeed">0 FPS</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="monitor-item">
+                                <div class="monitor-icon">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                                <div class="monitor-info">
+                                    <h3>运行时间</h3>
+                                    <div class="monitor-value">
+                                        <span id="uptime">00:00:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- System Info Modal -->
+    <div class="modal" id="systemInfoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>系统信息</h2>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="label">操作系统:</span>
+                        <span class="value" id="osInfo">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">CPU 核心数:</span>
+                        <span class="value" id="cpuCores">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">总内存:</span>
+                        <span class="value" id="totalMemory">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">可用内存:</span>
+                        <span class="value" id="availableMemory">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Python 版本:</span>
+                        <span class="value" id="pythonVersion">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">FFmpeg 版本:</span>
+                        <span class="value" id="ffmpegVersion">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2024 AI 视频二次创作系统. 基于开源技术构建.</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
